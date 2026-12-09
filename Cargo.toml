@@ -281,7 +281,7 @@ web-sys = { version = "0.3", features = [
 ] }
 
 # COOLJAPAN ecosystem
-scirs2-core = "0.6.5"
+scirs2-core = "0.6.6"
 # numrs2 = { version = "0.1", optional = true }
 # oxiblas = { version = "0.1", optional = true }
 oxicode = "0.2.6"
@@ -593,14 +593,14 @@ numpy = "0.29"
 pyo3-build-config = "0.29"
 
 # SciRS2 AI/ML subcrates - Pure Rust (COOLJAPAN compliant)
-scirs2-neural = "0.6.5"
-scirs2-autograd = "0.6.5"
-scirs2-optimize = "0.6.5"
-scirs2-datasets = "0.6.5"
-scirs2-metrics = "0.6.5"
-scirs2-linalg = "0.6.5"
-scirs2-vision = "0.6.5"
-scirs2-series = "0.6.5"
+scirs2-neural = "0.6.6"
+scirs2-autograd = "0.6.6"
+scirs2-optimize = "0.6.6"
+scirs2-datasets = "0.6.6"
+scirs2-metrics = "0.6.6"
+scirs2-linalg = "0.6.6"
+scirs2-vision = "0.6.6"
+scirs2-series = "0.6.6"
 
 # PostgreSQL
 tokio-postgres = "0.7"
