@@ -47,6 +47,7 @@
 #![warn(missing_docs, unsafe_code)]
 
 // Core modules
+pub mod bounds;
 pub mod error;
 
 // Point cloud modules
@@ -62,13 +63,15 @@ pub mod mesh;
 pub mod terrain;
 
 // Visualization modules
-#[cfg(feature = "tiles3d")]
+#[cfg(feature = "tiles3d-read")]
 pub mod visualization;
 
 // Classification module
+#[cfg(feature = "las-laz")]
 pub mod classification;
 
 // Re-exports
+pub use bounds::Bounds3d;
 pub use error::{Error, Result};
 
 #[cfg(feature = "las-laz")]
@@ -80,8 +83,11 @@ pub use mesh::{Mesh, export_gltf, export_obj};
 #[cfg(feature = "terrain")]
 pub use terrain::{Tin, create_tin, tin_to_mesh};
 
+#[cfg(feature = "tiles3d-read")]
+pub use visualization::Tileset;
+
 #[cfg(feature = "tiles3d")]
-pub use visualization::{Tileset, create_3d_tileset, write_3d_tiles};
+pub use visualization::{create_3d_tileset, write_3d_tiles};
 
 /// Library version
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

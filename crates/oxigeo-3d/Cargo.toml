@@ -34,10 +34,10 @@ oxigeo-core = { workspace = true, default-features = true }
 oxigeo-copc = { workspace = true, optional = true }
 
 # Point cloud dependencies
-las.workspace = true
+las = { workspace = true, optional = true }
 
 # Mesh and 3D formats
-gltf = { workspace = true, features = ["import"] }
+gltf = { workspace = true, features = ["import"], optional = true }
 
 # Geometry and triangulation
 delaunator.workspace = true
@@ -70,10 +70,15 @@ default = ["las-laz", "mesh", "terrain", "tiles3d"]
 # turning on the `las` crate's `laz` feature, which is backed by the pure-Rust
 # `laz` crate (v0.12, already a workspace dependency). No C/C++/Fortran code is
 # pulled in, so this stays Pure-Rust-policy compliant and can live in `default`.
-las-laz = ["las/laz"]
-mesh = []
-terrain = []
-tiles3d = []
+las-laz = ["dep:las", "las/laz"]
+mesh = ["dep:gltf"]
+# TIN creation consumes point-cloud points and emits meshes.
+terrain = ["las-laz", "mesh"]
+# Tileset authoring (mesh -> b3dm/glb writers).
+tiles3d = ["tiles3d-read", "mesh"]
+# Tileset / B3DM / GLB *reading* only: no las, no gltf, builds on
+# wasm32-unknown-unknown. This is what a streaming viewer needs.
+tiles3d-read = []
 async = ["tokio", "futures", "async-trait", "reqwest"]
 copc = ["async", "dep:oxigeo-copc"]
 ept = ["async"]

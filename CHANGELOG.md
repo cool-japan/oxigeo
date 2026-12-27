@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.5] - Unreleased
 
+### Added
+- `oxigeo-3d`: in-memory 3D Tiles reading — `Tileset::from_slice`, `Tile::transform` (+ `with_transform`), and the zero-copy container readers `visualization::{B3dm, Glb}` (`RTC_CENTER`, `CESIUM_RTC`, buffer views). The new `tiles3d-read` feature provides them without `las`/`gltf`, so it builds on `wasm32-unknown-unknown`. **Compatibility note:** `Tile` struct literals outside the crate need the new `transform` field.
+
+### Fixed
+- `oxigeo-3d`: `default-features = false` builds no longer fail with unresolved `crate::pointcloud` imports; `Bounds3d` moved to `bounds` (still re-exported from `pointcloud`), and `las`/`gltf` are now optional dependencies enabled by `las-laz`/`mesh`.
+
 ## [0.2.4] - 2026-08-18
 
 ### Added

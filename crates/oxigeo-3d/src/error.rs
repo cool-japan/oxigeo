@@ -197,6 +197,7 @@ pub enum Error {
 }
 
 // Conversion from las crate errors
+#[cfg(feature = "las-laz")]
 impl From<las::Error> for Error {
     fn from(err: las::Error) -> Self {
         Error::Las(err.to_string())
@@ -204,6 +205,7 @@ impl From<las::Error> for Error {
 }
 
 // Conversion from gltf errors
+#[cfg(feature = "mesh")]
 impl From<gltf::Error> for Error {
     fn from(err: gltf::Error) -> Self {
         Error::Gltf(err.to_string())

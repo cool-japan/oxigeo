@@ -7,9 +7,13 @@
 //! - PNTS (Point Cloud) tiles
 //! - Hierarchical LOD structures
 
+pub mod b3dm;
+#[cfg(feature = "tiles3d")]
 pub mod tiles3d;
+pub mod tileset;
 
 // Re-exports
-pub use tiles3d::{
-    BoundingVolume, Tile, TileContent, Tileset, TilesetOptions, create_3d_tileset, write_3d_tiles,
-};
+pub use b3dm::{B3dm, Glb};
+#[cfg(feature = "tiles3d")]
+pub use tiles3d::{TilesetOptions, create_3d_tileset, write_3d_tiles};
+pub use tileset::{Asset, BoundingVolume, Refinement, Tile, TileContent, Tileset};
