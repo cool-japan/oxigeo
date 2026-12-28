@@ -148,18 +148,22 @@ impl LasHeader {
         let header_size = u16::from_le_bytes([data[94], data[95]]);
         let offset_to_point_data = u32::from_le_bytes([data[96], data[97], data[98], data[99]]);
         let number_of_vlrs = u32::from_le_bytes([data[100], data[101], data[102], data[103]]);
-        let point_data_format_id = data[104];
+        // LASzip marks compressed files in the two highest bits.
+        let point_data_format_id = data[104] & 0x3F;
         let point_data_record_length = u16::from_le_bytes([data[105], data[106]]);
 
         // LAS 1.4 stores the 64-bit point count at offset 247 (header ≥ 375 bytes).
         // For earlier versions we read the 32-bit legacy field at offset 107.
+        let legacy_count = u32::from_le_bytes([data[107], data[108], data[109], data[110]]) as u64;
         let number_of_point_records = if matches!(version, LasVersion::V14) && data.len() >= 255 {
-            u64::from_le_bytes([
+            let count = u64::from_le_bytes([
                 data[247], data[248], data[249], data[250], data[251], data[252], data[253],
                 data[254],
-            ])
+            ]);
+            // Some writers of 1.4 fill the 32-bit field only.
+            if count == 0 { legacy_count } else { count }
         } else {
-            u32::from_le_bytes([data[107], data[108], data[109], data[110]]) as u64
+            legacy_count
         };
 
         // LAS 1.4 EVLR locator: start_of_first_evlr (u64) at byte 235,

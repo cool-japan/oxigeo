@@ -23,6 +23,8 @@ laz-encoder = []
 
 [dependencies]
 thiserror = { workspace = true }
+# LASzip in pure Rust: every point format, layered chunks included.
+laz = { workspace = true }
 
 [dev-dependencies]
 

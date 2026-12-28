@@ -58,9 +58,6 @@ impl CopcReader {
 
         let copc_info = vlr_chain::find_copc_info(&vlrs)?;
 
-        // Verify the hierarchy VLR exists (we don't need its payload yet).
-        let _hierarchy_vlr = vlr_chain::find_copc_hierarchy_vlr(&vlrs)?;
-
         // Detect and parse the optional LASzip VLR.  If present, chunks will
         // be routed through the LAZ decompressor before deserialization.
         let laz_info = if let Some(vlr) = crate::laz::detect_laszip_vlr(&vlrs) {
@@ -78,6 +75,12 @@ impl CopcReader {
             header.number_of_evlrs(),
         )
         .unwrap_or_default();
+
+        // The hierarchy is an extended VLR in files that follow the specification;
+        // some old ones have it as a VLR. Its place is known from the info VLR.
+        if vlr_chain::find_copc_hierarchy_vlr(&vlrs).is_err() {
+            vlr_chain::find_copc_hierarchy_in_evlrs(&extended_vlrs)?;
+        }
 
         Ok(Self {
             header,
@@ -168,6 +171,24 @@ impl CopcReader {
 
         let mut result: Vec<Point3D> = Vec::new();
 
+        // The own decompressor below knows formats 0 and 1 only.
+        if self.laz_info.is_some() && format_id > 1 {
+            let mut failure = None;
+            crate::point_reader::decompress_nodes(
+                &self.data,
+                &self.header,
+                &self.vlrs,
+                &entries,
+                laz::DecompressionSelection::all(),
+                |record| match point_format::deserialize_point(record, format_id, scale, offset) {
+                    Ok(point) if bbox.contains(&point) => result.push(point),
+                    Ok(_) => {}
+                    Err(e) => failure = Some(e),
+                },
+            )?;
+            return failure.map_or(Ok(result), Err);
+        }
+
         for entry in &entries {
             let chunk_offset = entry.offset as usize;
             let chunk_size = entry.byte_count as usize;
@@ -188,17 +209,13 @@ impl CopcReader {
             // point-record deserializer.
             let decompressed: Vec<u8>;
             let bytes_for_deserialize: &[u8] = if self.laz_info.is_some() {
-                if format_id <= 1 {
-                    decompressed = crate::laz::decompress_chunk(
-                        chunk_data,
-                        point_count,
-                        record_length,
-                        format_id,
-                    )?;
-                    &decompressed
-                } else {
-                    return Err(CopcError::UnsupportedLazFormat { format_id });
-                }
+                decompressed = crate::laz::decompress_chunk(
+                    chunk_data,
+                    point_count,
+                    record_length,
+                    format_id,
+                )?;
+                &decompressed
             } else {
                 chunk_data
             };

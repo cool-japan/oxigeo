@@ -8,9 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.5] - Unreleased
 
 ### Added
+- `oxigeo-copc`: `PointReader` streams the positions and classes of any LAS, LAZ or COPC file held in memory (LAS 1.0–1.4, point formats 0–10) without a copy of the file and with one buffer of points; for COPC it decompresses only the octree nodes that meet a region.
 - `oxigeo-3d`: in-memory 3D Tiles reading — `Tileset::from_slice`, `Tile::transform` (+ `with_transform`), and the zero-copy container readers `visualization::{B3dm, Glb}` (`RTC_CENTER`, `CESIUM_RTC`, buffer views). The new `tiles3d-read` feature provides them without `las`/`gltf`, so it builds on `wasm32-unknown-unknown`. **Compatibility note:** `Tile` struct literals outside the crate need the new `transform` field.
 
 ### Fixed
+- `oxigeo-copc`: `CopcReader` reads real COPC files. It asked for the hierarchy among the VLRs, where the specification puts it among the extended VLRs, and refused the point formats 6–8 that COPC consists of.
+- `oxigeo-copc`: COPC files with more than one hierarchy page are read. A page pointer is an entry with `pointCount == -1` and the size of the page in `byteSize`; the two fields were taken for each other.
+- `oxigeo-copc`: `LasHeader::point_data_format_id` no longer contains the compression bits (it was 134 for format 6 in a LAZ file), and the 32-bit point count is used where a LAS 1.4 file leaves the 64-bit one empty.
 - `oxigeo-3d`: `default-features = false` builds no longer fail with unresolved `crate::pointcloud` imports; `Bounds3d` moved to `bounds` (still re-exported from `pointcloud`), and `las`/`gltf` are now optional dependencies enabled by `las-laz`/`mesh`.
 
 ## [0.2.4] - 2026-08-18

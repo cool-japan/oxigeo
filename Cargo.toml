@@ -531,7 +531,7 @@ gltf-json = "1"
 delaunator = "1"
 rstar = "0.13"
 las = "0.10"
-laz = { version = "0.12", default-features = false }
+laz = { version = "0.14", default-features = false }
 base64 = "0.23"
 
 # Crypto (for optional features)

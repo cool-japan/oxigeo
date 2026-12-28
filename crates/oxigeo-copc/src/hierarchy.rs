@@ -18,7 +18,7 @@ const VOXEL_KEY_SIZE: usize = 16;
 /// Size of a single HierarchyEntry in bytes (VoxelKey + u64 + i32 + i32 = 32).
 const ENTRY_SIZE: usize = 32;
 
-/// Sentinel value for `byte_count` indicating a page pointer.
+/// Value of `point_count` that marks a page pointer.
 const PAGE_POINTER_SENTINEL: i32 = -1;
 
 /// Octree voxel key: depth level plus cell indices.
@@ -72,17 +72,17 @@ impl VoxelKey {
 /// |-------------|-------|---------------------------------------------|
 /// | key         | VoxelKey | Octree cell this entry describes           |
 /// | offset      | u64   | Byte offset from file start to the data     |
-/// | byte_count  | i32   | `-1` = page pointer, `0` = empty, `>0` = point data |
-/// | point_count | i32   | Number of point records in this chunk        |
+/// | byte_count  | i32   | Size of the chunk, or of the child page for a page pointer |
+/// | point_count | i32   | `-1` = page pointer, `0` = empty, `>0` = number of points |
 #[derive(Debug, Clone, PartialEq)]
 pub struct HierarchyEntry {
     /// Octree voxel key.
     pub key: VoxelKey,
     /// Byte offset from file start.
     pub offset: u64,
-    /// Byte count of point data, or sentinel values.
+    /// Size in bytes of the point data, or of the hierarchy page a page pointer leads to.
     pub byte_count: i32,
-    /// Number of point records in this chunk.
+    /// Number of point records in this chunk; `-1` for a page pointer.
     pub point_count: i32,
 }
 
@@ -123,19 +123,19 @@ impl HierarchyEntry {
     /// Returns `true` when this entry is a page pointer to another hierarchy page.
     #[inline]
     pub fn is_page_pointer(&self) -> bool {
-        self.byte_count == PAGE_POINTER_SENTINEL
+        self.point_count == PAGE_POINTER_SENTINEL
     }
 
     /// Returns `true` when this entry indicates an empty node.
     #[inline]
     pub fn is_empty_node(&self) -> bool {
-        self.byte_count == 0
+        self.point_count == 0
     }
 
     /// Returns `true` when this entry contains point data.
     #[inline]
     pub fn has_point_data(&self) -> bool {
-        self.byte_count > 0
+        self.point_count > 0
     }
 }
 
@@ -215,14 +215,11 @@ pub fn node_bounds(key: &VoxelKey, info: &CopcInfo) -> BoundingBox3D {
 /// already depend on.
 ///
 /// Traverses the hierarchy by loading pages from the file data on demand.
-/// Returns entries that have point data (`byte_count > 0`) and whose spatial
-/// bounds overlap the query. Page pointer entries (`byte_count == -1`) are
-/// followed using `point_count` as the child page's byte length, per the
-/// COPC 1.0 specification's hierarchy page-pointer encoding (see the
-/// module-level reference: <https://copc.io/copc-specification-1.0.pdf>,
-/// sections 3.2-3.3 — an entry with `pointCount == -1` is itself a page, and
-/// its `offset`/`pointCount` fields are repurposed to give the child page's
-/// file offset and byte size respectively).
+/// Returns entries that have point data (`point_count > 0`) and whose spatial
+/// bounds overlap the query. Page pointer entries (`point_count == -1`) are
+/// followed; their `offset` and `byte_count` are the place and the size of the
+/// child page, as the COPC 1.0 specification says (<https://copc.io/>, "COPC
+/// hierarchy VLR").
 ///
 /// # Parameters
 /// - `file_data` -- the complete COPC file bytes
@@ -251,12 +248,10 @@ pub fn query_hierarchy(
 }
 
 /// Traverse a COPC hierarchy and collect every entry whose octree node
-/// intersects `query_bbox`, following page-pointer entries using the
-/// `point_count` field as the child page's byte length.
+/// intersects `query_bbox`, following page-pointer entries.
 ///
-/// This matches the COPC 1.0 specification where page pointer entries have
-/// `byte_count == -1` and the child page byte length is stored in
-/// `point_count`. See [`query_hierarchy`] (a compatibility alias for this
+/// In the COPC 1.0 specification page pointer entries have `pointCount == -1`
+/// and the length of the child page in `byteSize`. See [`query_hierarchy`] (a compatibility alias for this
 /// function) for full parameter/error documentation.
 pub fn query_hierarchy_with_page_pointers(
     file_data: &[u8],
@@ -280,7 +275,7 @@ pub fn query_hierarchy_with_page_pointers(
 
         let off = page_offset as usize;
         let sz = page_size as usize;
-        if off + sz > file_data.len() {
+        if off.checked_add(sz).is_none_or(|end| end > file_data.len()) {
             return Err(CopcError::InvalidFormat(format!(
                 "Hierarchy page at offset {off} + size {sz} exceeds file length {}",
                 file_data.len()
@@ -298,8 +293,12 @@ pub fn query_hierarchy_with_page_pointers(
             }
 
             if entry.is_page_pointer() {
-                // point_count stores the child page size in bytes
-                let child_size = entry.point_count.unsigned_abs() as u64;
+                let child_size = u64::try_from(entry.byte_count).map_err(|_| {
+                    CopcError::InvalidFormat(format!(
+                        "Hierarchy page at offset {} has the size {}",
+                        entry.offset, entry.byte_count
+                    ))
+                })?;
                 page_stack.push((entry.offset, child_size));
             } else if entry.has_point_data() {
                 result.push(entry);
@@ -378,8 +377,8 @@ mod tests {
                 z: 0,
             },
             offset: 999,
-            byte_count: -1,
-            point_count: 0,
+            byte_count: 64,
+            point_count: -1,
         };
         assert!(entry.is_page_pointer());
         assert!(!entry.is_empty_node());
@@ -660,14 +659,8 @@ mod tests {
 
     #[test]
     fn test_query_hierarchy_page_pointer_traversal() {
-        // Per the COPC 1.0 specification (<https://copc.io/copc-specification-1.0.pdf>,
-        // sections 3.2-3.3): a hierarchy entry with `byte_count == -1` is
-        // itself a page pointer rather than a data entry. For a page-pointer
-        // entry, `offset` gives the child page's byte offset in the file and
-        // `point_count` (repurposed) gives the child page's byte size --
-        // *not* a point count. This is exactly what `HierarchyEntry::
-        // is_page_pointer` / the traversal loop in
-        // `query_hierarchy_with_page_pointers` implements.
+        // COPC 1.0: an entry with `pointCount == -1` is a page pointer, its
+        // `offset` and `byteSize` are the place and the size of the child page.
         let info = make_copc_info();
 
         // Root page (offset 0, one 32-byte entry): a page pointer whose child
@@ -680,8 +673,8 @@ mod tests {
                 z: 0,
             },
             offset: 32,      // child page starts right after the root page
-            byte_count: -1,  // sentinel: this entry is a page pointer
-            point_count: 32, // child page byte size (not a point count)
+            byte_count: 32,  // child page byte size
+            point_count: -1, // this entry is a page pointer
         };
 
         // Child page (offset 32, one 32-byte entry): a real data entry.
@@ -725,8 +718,8 @@ mod tests {
                 z: 0,
             },
             offset: 32,
-            byte_count: -1,
-            point_count: 32,
+            byte_count: 32,
+            point_count: -1,
         };
         let data_entry = HierarchyEntry {
             key: VoxelKey {

@@ -9,6 +9,7 @@
 //! - [`vlr_chain`] walks the VLR sequence and locates COPC records.
 //! - [`point_format`] deserializes LAS point records (formats 0-3, 6-10).
 //! - [`hierarchy`] parses COPC octree hierarchy pages and traverses them.
+//! - [`point_reader`] streams the points of any LAS, LAZ or COPC file.
 //! - [`copc_reader`] ties everything together behind the [`CopcReader`] API.
 //!
 //! In-memory point storage and spatial indexing are provided by the [`point`],
@@ -25,6 +26,7 @@ pub mod laz;
 pub mod octree;
 pub mod point;
 pub mod point_format;
+pub mod point_reader;
 pub mod profile;
 pub mod vlr_chain;
 
@@ -41,5 +43,6 @@ pub use laz::{LazItem, LazVlrInfo, decompress_chunk, detect_laszip_vlr, parse_la
 pub use octree::{Octree, OctreeNode, PointCloudStats};
 pub use point::{BoundingBox3D, Point3D, WaveformPacket};
 pub use point_format::{deserialize_point, deserialize_points};
+pub use point_reader::{PointReader, RawPoint};
 pub use profile::{GroundFilter, HeightProfile, ProfileSegment};
 pub use vlr_chain::{find_copc_hierarchy_vlr, find_copc_info, parse_vlrs};
