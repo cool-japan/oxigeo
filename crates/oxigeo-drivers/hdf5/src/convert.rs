@@ -68,7 +68,7 @@ pub(crate) fn map_dtype(dtype: &Dtype) -> Datatype {
             size: *size,
             tag: tag.clone(),
         },
-        Dtype::Compound { fields } => {
+        Dtype::Compound { fields, .. } => {
             let size = dtype.size().unwrap_or(0);
             let members = fields
                 .iter()

@@ -825,7 +825,8 @@ mod tests {
                 .expect("write f64 dataset");
             w.write_string_attr("temperature", "units", "celsius")
                 .expect("write string attr");
-            w.write_root_str_attr("title", "Real HDF5 Fixture");
+            w.write_root_str_attr("title", "Real HDF5 Fixture")
+                .expect("write root attr");
             w.build(&path).expect("build real hdf5");
         }
 

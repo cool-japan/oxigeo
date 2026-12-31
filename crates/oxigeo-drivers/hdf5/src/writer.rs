@@ -301,7 +301,9 @@ impl Hdf5Writer {
         if let Some(root) = self.groups.get("/") {
             for attr in root.attributes().iter() {
                 match attr.value() {
-                    AttributeValue::String(s) => fw.write_root_str_attr(attr.name(), s),
+                    AttributeValue::String(s) => fw
+                        .write_root_str_attr(attr.name(), s)
+                        .map_err(convert::map_oxih5_err)?,
                     other => {
                         return Err(Hdf5Error::feature_not_available(format!(
                             "root attribute '{}' of type {} — the real HDF5 writer supports only string root attributes",

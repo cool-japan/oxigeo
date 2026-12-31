@@ -285,12 +285,12 @@ scirs2-core = "0.6.6"
 # numrs2 = { version = "0.1", optional = true }
 # oxiblas = { version = "0.1", optional = true }
 oxicode = "0.2.6"
-oxih5 = "0.2.3"
+oxih5 = "0.3.0"
 # oxih5-core is oxih5's own foundation crate (kept in lockstep with oxih5);
 # needed directly only to name the `Dataspace` enum when building `Attribute`
 # fixtures in driver unit tests.
-oxih5-core = "0.2.3"
-oxinetcdf = "0.2.3"
+oxih5-core = "0.3.0"
+oxinetcdf = "0.3.0"
 
 # OxiProj — Pure-Rust cartographic library (COOLJAPAN)
 # `epsg` is deliberately NOT enabled at the workspace level: it pulls `oxiproj-db`
